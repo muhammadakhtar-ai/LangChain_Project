@@ -1,0 +1,7 @@
+.env
+__pycache__/
+*.pyc
+*.log
+arena_results_*.txt
+eval_log_*.txt
+.streamlit/secrets.toml
