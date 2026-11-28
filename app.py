@@ -37,10 +37,32 @@ st.set_page_config(
 )
 
 # ----------------------------------------------------------------------
-# Custom CSS
+# Custom CSS — hero header, cards, badges
 # ----------------------------------------------------------------------
 st.markdown("""
 <style>
+    .hero {
+        background: linear-gradient(120deg, #4c1d95 0%, #7c3aed 55%, #db2777 100%);
+        padding: 2rem 2.2rem;
+        border-radius: 16px;
+        color: #ffffff;
+        margin-bottom: 1.2rem;
+        box-shadow: 0 8px 24px rgba(76, 29, 149, 0.35);
+        text-align: center;
+    }
+    .hero h1 { color: #ffffff; font-size: 2.2rem; margin: 0 0 0.4rem 0; padding: 0; }
+    .hero p { color: #ede9fe; font-size: 1.02rem; margin: 0; }
+    .hero .badge {
+        display: inline-block; background: rgba(255,255,255,0.18);
+        border: 1px solid rgba(255,255,255,0.35); color: #ffffff;
+        padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.78rem; margin: 0.7rem 0.2rem 0 0.2rem;
+    }
+    .winner-banner {
+        background: linear-gradient(120deg, #065f46, #10b981);
+        color: #ffffff; padding: 1rem 1.4rem; border-radius: 12px;
+        font-size: 1.05rem; margin: 0.8rem 0;
+        box-shadow: 0 6px 18px rgba(6, 95, 70, 0.3);
+    }
     .notification-card {
         border-radius: 12px;
         padding: 20px;
@@ -60,15 +82,25 @@ st.markdown("""
     .notification-icon { font-size: 32px; }
     .notification-message { flex: 1; }
     .notification-title { font-weight: bold; font-size: 18px; margin-bottom: 5px; }
-    .notification-description { font-size: 14px; opacity: 0.95; }
-    .model-card { background: white; border-radius: 10px; padding: 15px; margin: 10px 0; box-shadow: 0 2px 4px rgba(0,0,0,0.1); transition: transform 0.2s; }
-    .model-card:hover { transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.15); }
+    .notification-description { font-size: 14px; opacity: 0.95; white-space: pre-line; }
+    .result-card {
+        border-radius: 12px; padding: 16px 18px; margin: 10px 0;
+        border-left: 6px solid #7c3aed;
+        background: rgba(124, 58, 237, 0.06);
+    }
     .status-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; }
     .status-success { background-color: #c6f6d5; color: #22543d; }
     .status-error { background-color: #fed7d7; color: #742a2a; }
-    .custom-spinner { display: inline-block; width: 20px; height: 20px; border: 3px solid rgba(255,255,255,.3); border-radius: 50%; border-top-color: white; animation: spin 1s ease-in-out infinite; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    .main-header { text-align: center; font-size: 2.5rem; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 0; }
+    div[data-testid="stMetric"] {
+        background: rgba(124, 58, 237, 0.07);
+        border: 1px solid rgba(124, 58, 237, 0.18);
+        border-radius: 12px; padding: 0.7rem 0.9rem;
+    }
+    .stButton > button[kind="primary"] {
+        background: linear-gradient(120deg, #7c3aed, #db2777);
+        border: none; font-weight: 600; border-radius: 10px;
+    }
+    .footer { text-align: center; color: #94a3b8; font-size: 0.85rem; margin-top: 2rem; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -140,15 +172,15 @@ class ErrorHandler:
     @staticmethod
     def _format_user_message(error_type: ErrorType) -> str:
         m = ErrorHandler.ERROR_MESSAGES[error_type]
-        return f"**{m['title']}**\n\n{m['message']}\n\n{m['action']}"
+        return f"{m['title']}\n\n{m['message']}\n\n{m['action']}"
 
     @staticmethod
     def _format_rate_limit_message(retry_after: Optional[int], next_time: Optional[datetime]) -> str:
         if next_time:
-            return f"**Rate Limit Reached**\n\nPlease try again at {next_time.strftime('%I:%M %p')}."
+            return f"Rate Limit Reached\n\nPlease try again at {next_time.strftime('%I:%M %p')}."
         elif retry_after:
-            return f"**Rate Limit Reached**\n\nPlease wait {retry_after} seconds."
-        return "**Rate Limit Reached**\n\nPlease try again in a few minutes."
+            return f"Rate Limit Reached\n\nPlease wait {retry_after} seconds."
+        return "Rate Limit Reached\n\nPlease try again in a few minutes."
 
 class RetryManager:
     def __init__(self, max_retries: int = 3, base_delay: float = 1.0, max_delay: float = 10.0):
@@ -186,7 +218,7 @@ class NotificationComponent:
                     ErrorType.CONNECTION: "🌐", ErrorType.QUOTA_EXCEEDED: "📊", ErrorType.MAINTENANCE: "🔧",
                     ErrorType.UNAVAILABLE: "⚠️", ErrorType.UNKNOWN: "❓"}
         icon = icon_map.get(error_details.error_type, "⚠️")
-        model_text = f" for **{model_name}**" if model_name else ""
+        model_text = f" for {model_name}" if model_name else ""
         st.markdown(f"""
         <div class="notification-card notification-error">
             <div class="notification-content">
@@ -202,7 +234,7 @@ class NotificationComponent:
 
     @staticmethod
     def show_success(message: str, model_name: str = None):
-        model_text = f" for **{model_name}**" if model_name else ""
+        model_text = f" for {model_name}" if model_name else ""
         st.markdown(f"""
         <div class="notification-card notification-success">
             <div class="notification-content">
@@ -217,7 +249,7 @@ class NotificationComponent:
 
     @staticmethod
     def show_warning(message: str, model_name: str = None):
-        model_text = f" for **{model_name}**" if model_name else ""
+        model_text = f" for {model_name}" if model_name else ""
         st.markdown(f"""
         <div class="notification-card notification-warning">
             <div class="notification-content">
@@ -244,16 +276,20 @@ class NotificationComponent:
         """, unsafe_allow_html=True)
 
 # ----------------------------------------------------------------------
-# API key handling: Streamlit secrets first, then .env
+# API key handling: Streamlit secrets first, then .env / environment
+# (FIXED: previously, if a secrets file existed but a key was missing in
+# it, the .env fallback was never tried and the key was lost.)
 # ----------------------------------------------------------------------
 def get_api_key(key_name: str) -> Optional[str]:
-    """Retrieve API key from Streamlit secrets or environment variable."""
+    """Retrieve API key from Streamlit secrets, falling back to env vars."""
+    value = None
     try:
-        # Streamlit Cloud secrets
-        return st.secrets.get(key_name)
-    except (FileNotFoundError, AttributeError, KeyError):
-        # Local development: fallback to .env via os.getenv
-        return os.getenv(key_name)
+        value = st.secrets.get(key_name)
+    except Exception:
+        value = None
+    if not value:
+        value = os.getenv(key_name)
+    return value.strip() if isinstance(value, str) and value.strip() else None
 
 def clean_api_keys() -> Dict[str, bool]:
     keys = ["OPENAI_API_KEY", "GOOGLE_API_KEY", "GROQ_API_KEY", "MISTRAL_API_KEY"]
@@ -262,7 +298,7 @@ def clean_api_keys() -> Dict[str, bool]:
         val = get_api_key(key)
         if val:
             # Also set in environment so that LangChain libraries can find them
-            os.environ[key] = val.strip()
+            os.environ[key] = val
             cleaned[key] = True
         else:
             cleaned[key] = False
@@ -272,6 +308,9 @@ API_KEYS_AVAILABLE = clean_api_keys()
 
 # ----------------------------------------------------------------------
 # Model factories
+# (FIXED: Gemini model updated — gemini-1.5-flash was retired by Google
+# and returns 404 NOT_FOUND. gemini-3.8-flash is the current Flash model
+# Google recommends for new API keys.)
 # ----------------------------------------------------------------------
 def setup_openai() -> Optional[ChatOpenAI]:
     if not API_KEYS_AVAILABLE.get("OPENAI_API_KEY"):
@@ -281,7 +320,7 @@ def setup_openai() -> Optional[ChatOpenAI]:
 def setup_gemini() -> Optional[ChatGoogleGenerativeAI]:
     if not API_KEYS_AVAILABLE.get("GOOGLE_API_KEY"):
         return None
-    return ChatGoogleGenerativeAI(model="gemini-1.5-flash", temperature=0.5, timeout=30, max_retries=2)
+    return ChatGoogleGenerativeAI(model="gemini-3.8-flash", temperature=0.5, timeout=30, max_retries=2)
 
 def setup_groq() -> Optional[ChatGroq]:
     if not API_KEYS_AVAILABLE.get("GROQ_API_KEY"):
@@ -361,12 +400,159 @@ def run_async_safe(coro):
         loop.close()
 
 # ----------------------------------------------------------------------
+# Sample prompts
+# ----------------------------------------------------------------------
+SAMPLE_PROMPTS = [
+    "Explain LangChain in one paragraph",
+    "Write a haiku about artificial intelligence",
+    "What are the pros and cons of remote work?",
+    "Give me 5 tips to learn Python faster",
+    "Summarize the plot of Romeo and Juliet in 3 lines",
+]
+
+def use_sample(p):
+    st.session_state.prompt_input = p
+
+# ----------------------------------------------------------------------
+# Results rendering (results live in session_state so they survive
+# reruns — this also makes the Download buttons actually work)
+# ----------------------------------------------------------------------
+def build_report(prompt: str, results, total_time: float) -> str:
+    lines = []
+    lines.append("=" * 80)
+    lines.append("MULTI-MODEL AI ARENA RESULTS")
+    lines.append(f"Timestamp: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    lines.append(f"Prompt: {prompt}")
+    lines.append(f"Total Time (parallel): {total_time}s")
+    for r in results:
+        lines.append("")
+        lines.append("-" * 80)
+        lines.append(f"Model: {r['model']}")
+        lines.append(f"Status: {'SUCCESS' if r['success'] else 'FAILED'}")
+        lines.append(f"Time: {r['time']}s")
+        lines.append(f"Length: {r['response_length']} chars")
+        lines.append("")
+        lines.append("Response:" if r["success"] else f"Error: {r.get('error', 'Unknown error')}")
+        if r["success"]:
+            lines.append(r["response"])
+    return "\n".join(lines)
+
+def render_results():
+    data = st.session_state.get("arena_results")
+    if not data:
+        return
+    results = data["results"]
+    total_time = data["total_time"]
+    prompt = data["prompt"]
+
+    successful = [r for r in results if r["success"]]
+    failed = [r for r in results if not r["success"]]
+
+    if successful:
+        NotificationComponent.show_success(f"Successfully completed {len(successful)} model(s) in {total_time} seconds!")
+        fastest = min(successful, key=lambda x: x["time"])
+        st.markdown(
+            f'<div class="winner-banner">🏆 <b>Fastest model:</b> {fastest["model"]} — answered in {fastest["time"]}s</div>',
+            unsafe_allow_html=True,
+        )
+    for f in failed:
+        NotificationComponent.show_error(f["error_details"], f["model"])
+
+    tab1, tab2, tab3 = st.tabs(["📊 Comparison Table", "📝 Detailed Responses", "📈 Statistics"])
+    with tab1:
+        if results:
+            rows = []
+            for r in results:
+                preview = (r["response"][:150] + "...") if r["success"] and len(r["response"]) > 150 else (r["response"][:150] if r["success"] else "ERROR")
+                rows.append({"Status": "✅" if r["success"] else "❌", "Model": r["model"], "Time (s)": r["time"],
+                             "Length (chars)": r["response_length"], "Preview": preview})
+            st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+        else:
+            st.warning("No responses yet.")
+    with tab2:
+        for idx, r in enumerate(results):
+            badge = '<span class="status-badge status-success">SUCCESS</span>' if r["success"] else '<span class="status-badge status-error">FAILED</span>'
+            st.markdown(f'<div class="result-card"><b>📌 {r["model"]}</b> &nbsp; {badge}</div>', unsafe_allow_html=True)
+            if r["success"]:
+                c1, c2, c3 = st.columns(3)
+                c1.metric("Response Time", f"{r['time']} seconds")
+                c2.metric("Response Length", f"{r['response_length']:,} characters")
+                c3.metric("Status", "✅ Success")
+                st.markdown("**Full Response:**")
+                st.markdown("---")
+                st.write(r['response'])
+                st.markdown("---")
+            else:
+                st.error(f"Failed: {r.get('error', 'Unknown error')}")
+    with tab3:
+        if successful:
+            col1, col2, col3, col4 = st.columns(4)
+            col1.metric("Total Models", len(results))
+            col2.metric("Successful", len(successful))
+            col3.metric("Failed", len(failed))
+            success_rate = (len(successful) / len(results) * 100) if results else 0
+            col4.metric("Success Rate", f"{success_rate:.1f}%")
+            avg_time = sum(r["time"] for r in successful) / len(successful)
+            total_chars = sum(r["response_length"] for r in successful)
+            fastest = min(successful, key=lambda x: x["time"])
+            most_verbose = max(successful, key=lambda x: x["response_length"])
+            st.metric("Avg Response Time", f"{avg_time:.2f} seconds")
+            st.metric("Total Characters", f"{total_chars:,}")
+            st.metric("Parallel Execution", f"{total_time:.2f} seconds")
+            st.markdown("#### ⏱️ Response time by model (seconds — lower is faster)")
+            chart_df = pd.DataFrame(
+                {"Time (s)": [r["time"] for r in successful]},
+                index=[r["model"] for r in successful],
+            )
+            st.bar_chart(chart_df)
+            st.info(f"⚡ **Fastest Model:** {fastest['model']} ({fastest['time']}s)")
+            st.info(f"📝 **Most Verbose:** {most_verbose['model']} ({most_verbose['response_length']:,} chars)")
+        else:
+            st.error("No successful queries.")
+
+    if results:
+        st.markdown("---")
+        report_text = build_report(prompt, results, total_time)
+        table_df = pd.DataFrame([
+            {"Model": r["model"], "Status": "Success" if r["success"] else "Failed",
+             "Time (s)": r["time"], "Length (chars)": r["response_length"], "Response": r["response"]}
+            for r in results
+        ])
+        d1, d2 = st.columns(2)
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        d1.download_button(
+            "💾 Download full report (.txt)",
+            data=report_text.encode("utf-8"),
+            file_name=f"arena_results_{timestamp}.txt",
+            mime="text/plain",
+            use_container_width=True,
+        )
+        d2.download_button(
+            "📑 Download comparison table (.csv)",
+            data=table_df.to_csv(index=False).encode("utf-8"),
+            file_name=f"arena_comparison_{timestamp}.csv",
+            mime="text/csv",
+            use_container_width=True,
+        )
+
+# ----------------------------------------------------------------------
 # Main Streamlit App
 # ----------------------------------------------------------------------
 def main():
-    st.markdown("<h1 class='main-header'>🤖 Multi-Model AI Arena</h1>", unsafe_allow_html=True)
-    st.markdown("<p style='text-align: center;'>Enterprise‑grade AI Model Comparison Platform</p>", unsafe_allow_html=True)
-    st.markdown("---")
+    st.markdown(
+        """
+        <div class="hero">
+            <h1>🤖 Multi-Model AI Arena</h1>
+            <p>One prompt, four AI models — racing in parallel. Compare speed, quality and reliability side by side.</p>
+            <span class="badge">OpenAI GPT-4o Mini</span>
+            <span class="badge">Google Gemini 3.8 Flash</span>
+            <span class="badge">Groq Llama 3.3 70B</span>
+            <span class="badge">Mistral Small</span>
+            <span class="badge">Built with LangChain</span>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
     with st.sidebar:
         st.header("⚙️ Configuration")
@@ -381,7 +567,7 @@ def main():
 
         st.subheader("🤖 Select Models")
         use_openai = st.checkbox("OpenAI GPT-4o Mini", value=API_KEYS_AVAILABLE["OPENAI_API_KEY"], disabled=not API_KEYS_AVAILABLE["OPENAI_API_KEY"])
-        use_gemini = st.checkbox("Gemini 1.5 Flash", value=API_KEYS_AVAILABLE["GOOGLE_API_KEY"], disabled=not API_KEYS_AVAILABLE["GOOGLE_API_KEY"])
+        use_gemini = st.checkbox("Gemini 3.8 Flash", value=API_KEYS_AVAILABLE["GOOGLE_API_KEY"], disabled=not API_KEYS_AVAILABLE["GOOGLE_API_KEY"])
         use_groq = st.checkbox("Groq Llama 3.3 70B", value=API_KEYS_AVAILABLE["GROQ_API_KEY"], disabled=not API_KEYS_AVAILABLE["GROQ_API_KEY"])
         use_mistral = st.checkbox("Mistral Small", value=API_KEYS_AVAILABLE["MISTRAL_API_KEY"], disabled=not API_KEYS_AVAILABLE["MISTRAL_API_KEY"])
 
@@ -391,9 +577,25 @@ def main():
             temperature = st.slider("Temperature", 0.0, 1.0, 0.5, 0.1)
             max_retries = st.number_input("Max Retries", 1, 5, 3)
 
+        st.markdown("---")
+        with st.expander("ℹ️ How it works"):
+            st.write(
+                "Your prompt is sent to every selected model **at the same time** "
+                "(parallel async calls via LangChain). Each answer is timed, "
+                "measured, and shown side by side — with automatic retries and "
+                "friendly error messages when a provider fails."
+            )
+        st.caption("Built with LangChain • Streamlit")
+        st.caption("By Muhammad Akhtar — Aspiring AI Engineer")
+
+    st.markdown("#### 💡 Try a sample prompt")
+    sample_cols = st.columns(len(SAMPLE_PROMPTS))
+    for col, p in zip(sample_cols, SAMPLE_PROMPTS):
+        col.button(p, key=f"sample_{p}", on_click=use_sample, args=(p,), use_container_width=True)
+
     col1, col2 = st.columns([3, 1])
     with col1:
-        prompt = st.text_area("📝 Enter your prompt", height=150,
+        prompt = st.text_area("📝 Enter your prompt", height=150, key="prompt_input",
                               placeholder="Ask anything to multiple AI models simultaneously...")
     with col2:
         st.markdown("<br>", unsafe_allow_html=True)
@@ -408,7 +610,7 @@ def main():
         if use_gemini:
             m = setup_gemini()
             if m:
-                selected_models.append(("Gemini 1.5 Flash", m))
+                selected_models.append(("Gemini 3.8 Flash", m))
         if use_groq:
             m = setup_groq()
             if m:
@@ -419,91 +621,39 @@ def main():
                 selected_models.append(("Mistral Small", m))
 
         if not selected_models:
-            err = ErrorDetails(ErrorType.UNAVAILABLE, "**No Models Selected**\n\nPlease select at least one model to compare.",
+            err = ErrorDetails(ErrorType.UNAVAILABLE, "No Models Selected\n\nPlease select at least one model to compare.",
                                "No models selected")
             NotificationComponent.show_error(err)
             return
 
-        messages = [SystemMessage(content=f"You are a helpful, accurate, and concise assistant. Use temperature {temperature}."),
+        messages = [SystemMessage(content="You are a helpful, accurate, and concise assistant."),
                     HumanMessage(content=prompt)]
 
-        with st.spinner("🔄 Running models with automatic retry logic..."):
+        with st.spinner("🔄 Running models in parallel with automatic retry logic..."):
             results, total_time = run_async_safe(run_models_async(selected_models, messages, timeout, temperature, max_retries))
 
-        successful = [r for r in results if r["success"]]
-        failed = [r for r in results if not r["success"]]
-
-        if successful:
-            NotificationComponent.show_success(f"Successfully completed {len(successful)} model(s) in {total_time} seconds!")
-        for f in failed:
-            NotificationComponent.show_error(f["error_details"], f["model"])
-
-        tab1, tab2, tab3 = st.tabs(["📊 Comparison Table", "📝 Detailed Responses", "📈 Statistics"])
-        with tab1:
-            if successful:
-                data = []
-                for r in results:
-                    preview = (r["response"][:150] + "...") if r["success"] and len(r["response"]) > 150 else (r["response"][:150] if r["success"] else "ERROR")
-                    data.append({"Status": "✅" if r["success"] else "❌", "Model": r["model"], "Time": f"{r['time']}s",
-                                 "Length": f"{r['response_length']:,} chars", "Preview": preview})
-                st.dataframe(pd.DataFrame(data), use_container_width=True, hide_index=True)
-            else:
-                st.warning("No successful responses.")
-        with tab2:
-            for idx, r in enumerate(results):
-                with st.expander(f"📌 {r['model']}", expanded=idx == 0 and r["success"]):
-                    if r["success"]:
-                        c1, c2, c3 = st.columns(3)
-                        c1.metric("Response Time", f"{r['time']} seconds")
-                        c2.metric("Response Length", f"{r['response_length']:,} characters")
-                        c3.metric("Status", "✅ Success")
-                        st.markdown("**Full Response:**")
-                        st.markdown("---")
-                        st.write(r['response'])
-                        st.markdown("---")
-                    else:
-                        st.error(f"Failed: {r.get('error', 'Unknown error')}")
-        with tab3:
-            if successful:
-                col1, col2, col3, col4 = st.columns(4)
-                col1.metric("Total Models", len(results))
-                col2.metric("Successful", len(successful))
-                col3.metric("Failed", len(failed))
-                success_rate = (len(successful)/len(results)*100) if results else 0
-                col4.metric("Success Rate", f"{success_rate:.1f}%")
-                if successful:
-                    avg_time = sum(r["time"] for r in successful) / len(successful)
-                    total_chars = sum(r["response_length"] for r in successful)
-                    fastest = min(successful, key=lambda x: x["time"])
-                    most_verbose = max(successful, key=lambda x: x["response_length"])
-                    st.metric("Avg Response Time", f"{avg_time:.2f} seconds")
-                    st.metric("Total Characters", f"{total_chars:,}")
-                    st.metric("Parallel Execution", f"{total_time:.2f} seconds")
-                    st.info(f"⚡ **Fastest Model:** {fastest['model']} ({fastest['time']}s)")
-                    st.info(f"📝 **Most Verbose:** {most_verbose['model']} ({most_verbose['response_length']:,} chars)")
-            else:
-                st.error("No successful queries.")
-
-        if successful:
-            st.markdown("---")
-            if st.button("💾 Save Results to File"):
-                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-                filename = f"arena_results_{timestamp}.txt"
-                with open(filename, 'w', encoding='utf-8') as f:
-                    f.write("=" * 80 + "\nMULTI-MODEL AI ARENA RESULTS\n")
-                    f.write(f"Timestamp: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\nPrompt: {prompt}\nTotal Time: {total_time}s\n\n")
-                    for r in successful:
-                        f.write(f"\n{'─' * 80}\nModel: {r['model']}\nTime: {r['time']}s\nLength: {r['response_length']} chars\n\nResponse:\n{'-' * 40}\n{r['response']}\n")
-                NotificationComponent.show_success(f"Results saved to {filename}")
+        st.session_state.arena_results = {
+            "results": results,
+            "total_time": total_time,
+            "prompt": prompt,
+        }
 
     elif submit_button and not prompt:
         NotificationComponent.show_warning("Please enter a prompt before running the comparison.")
 
+    render_results()
+
     if not any(API_KEYS_AVAILABLE.values()):
-        NotificationComponent.show_info("""
-        **No API Keys Configured**  
-        - On **Streamlit Cloud**: add your keys in **Settings → Secrets**.
-        - For **local development**: create a `.env` file with:""")
+        NotificationComponent.show_info(
+            "No API Keys Configured\n\n"
+            "- On Streamlit Cloud: add your keys in Settings → Secrets (OPENAI_API_KEY, GOOGLE_API_KEY, GROQ_API_KEY, MISTRAL_API_KEY).\n"
+            "- For local development: create a .env file with the same keys."
+        )
+
+    st.markdown(
+        '<div class="footer">Multi-Model AI Arena • Built by Muhammad Akhtar with LangChain</div>',
+        unsafe_allow_html=True,
+    )
 
 if __name__ == "__main__":
-main()
+    main()
